@@ -1,0 +1,140 @@
+-- shiftlock (fixed)
+spawn(function()
+    local UserInputService = game:GetService("UserInputService")
+    if not UserInputService.TouchEnabled then return end
+
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local StarterGui = game:GetService("StarterGui")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+    local LocalPlayer = Players.LocalPlayer
+    local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+    local ShiftlockGui = PlayerGui:FindFirstChild("ShiftlockGui")
+    if ShiftlockGui and ShiftlockGui:FindFirstChild("Button") and ShiftlockGui.Button.Visible then
+        ShiftlockGui:Destroy()
+        local StarterShiftlockGui = StarterGui:FindFirstChild("ShiftlockGui")
+        if StarterShiftlockGui then
+            local ClonedShiftlockGui = StarterShiftlockGui:Clone()
+            ClonedShiftlockGui.Parent = PlayerGui
+        end
+    end
+
+    local Button = PlayerGui:WaitForChild("ShiftlockGui"):WaitForChild("Button")
+    Button.Visible = true
+
+    local shiftLockEnabledImage = "rbxassetid://13755021175"
+    local shiftLockDisabledImage = "rbxassetid://13755007955"
+    Button.Image = shiftLockDisabledImage
+
+    local isShiftLockEnabled = false
+    local HumanoidRootPart
+
+    local function faceCamera()
+        if isShiftLockEnabled and HumanoidRootPart then
+            local camera = workspace.CurrentCamera
+            local dir = camera.CFrame.LookVector
+            HumanoidRootPart.CFrame = CFrame.new(HumanoidRootPart.Position, HumanoidRootPart.Position + Vector3.new(dir.X, 0, dir.Z))
+        end
+    end
+
+    local function updateButtonImage()
+        Button.Image = isShiftLockEnabled and shiftLockEnabledImage or shiftLockDisabledImage
+    end
+
+    local function onCharacterAdded(character)
+        HumanoidRootPart = character:WaitForChild("HumanoidRootPart")
+    end
+
+    if LocalPlayer.Character then
+        onCharacterAdded(LocalPlayer.Character)
+    end
+
+    LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
+
+    Button.MouseButton1Click:Connect(function()
+        isShiftLockEnabled = not isShiftLockEnabled
+        updateButtonImage()
+    end)
+
+    RunService.RenderStepped:Connect(faceCamera)
+end)
+
+-- scoreboard
+spawn(function()
+    local Players = game:GetService("Players")
+    local LocalPlayer = Players.LocalPlayer
+    local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+    local MatchLeaderboardToggleButton = PlayerGui.TopBar.RightFrame:FindFirstChild("MatchLeaderboardToggleButton")
+    if MatchLeaderboardToggleButton then
+        MatchLeaderboardToggleButton.Visible = false
+
+        ReplicatedStorage.Match.OnMatchStarted.OnClientEvent:Connect(function()
+            MatchLeaderboardToggleButton.Visible = true
+            MatchLeaderboardToggleButton:GetPropertyChangedSignal("Visible"):Connect(function()
+                if not MatchLeaderboardToggleButton.Visible then
+                    MatchLeaderboardToggleButton.Visible = true
+                end
+            end)
+        end)
+
+        ReplicatedStorage.Remotes.OnMatchFinished.OnClientEvent:Connect(function()
+            MatchLeaderboardToggleButton.Visible = false
+        end)
+    end
+end)
+
+spawn(function()
+    local LocalPlayer = game:GetService("Players").LocalPlayer
+    local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+    local ControlsGuiHandler = PlayerGui.Controls:FindFirstChild("ControlsGuiHandler")
+    local WeaponControlsGuiHandler = PlayerGui.Controls:FindFirstChild("WeaponControlsGuiHandler")
+
+    if ControlsGuiHandler then ControlsGuiHandler.Disabled = true end
+    if WeaponControlsGuiHandler then WeaponControlsGuiHandler.Disabled = true end
+
+    local TabKeybind = PlayerGui.Controls:FindFirstChild("TabKeybind")
+    if TabKeybind then
+        TabKeybind.Visible = false
+        TabKeybind:GetPropertyChangedSignal("Visible"):Connect(function()
+            if TabKeybind.Visible then
+                TabKeybind.Visible = false
+            end
+        end)
+    end
+end)
+
+-- this is the knife ui DO NOT TOUCH
+spawn(function()
+    local Players = game:GetService("Players")
+    local LocalPlayer = Players.LocalPlayer
+    local CollectionService = game:GetService("CollectionService")
+    local RunService = game:GetService("RunService")
+
+    local function onCharacterAdded(character)
+        local KnifeTouchControls = LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("KnifeTouchControls")
+        KnifeTouchControls.Enabled = false
+
+        local function isKnifeEquipped()
+            for _, tool in ipairs(character:GetChildren()) do
+                if tool:IsA("Tool") and CollectionService:HasTag(tool, "KnifeTool") then
+                    return true
+                end
+            end
+            return false
+        end
+
+        RunService.Heartbeat:Connect(function()
+            KnifeTouchControls.Enabled = isKnifeEquipped()
+        end)
+    end
+
+    LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
+    if LocalPlayer.Character then
+        onCharacterAdded(LocalPlayer.Character)
+    end
+end)
